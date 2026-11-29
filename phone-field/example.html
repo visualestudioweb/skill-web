@@ -18,9 +18,9 @@
   <p id="phone-feedback" class="feedback" role="alert"></p>
   <p>E.164: <output id="out">—</output></p>
 
+  <script src="js/phone-field-utils.js"></script>
   <script src="js/phone-field.js"></script>
-  <script type="module">
-    import utils from './js/phone-field-utils.js';
+  <script>
     const input = document.getElementById('phone');
     const phone = window.PhoneField(input, {
       initialCountry: 'br',
@@ -38,7 +38,7 @@
       },
       strictMode: true,
       nationalMode: false,
-      loadUtilsOnInit: () => Promise.resolve({ default: utils }),
+      loadUtilsOnInit: () => Promise.resolve({ default: window.PhoneFieldUtils }),
     });
     window.phoneField = phone;
     input.addEventListener('blur', () => {
