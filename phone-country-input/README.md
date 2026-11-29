@@ -8,25 +8,28 @@ Selector de país y campo de teléfono para formularios. Sin dependencias en la 
 
 ## Uso en la web
 
-Copia `data/phone-countries.js` y `src/phone-country-input.js` al proyecto. Para el servidor, copia `src/phone-validator.php` y `data/phone-countries.json`.
+Copia `data/phone-countries.js`, `src/phone-country-input.js`, `src/phone-country-input.css` y la carpeta `flags/` al proyecto. Para el servidor, copia `src/phone-validator.php` y `data/phone-countries.json`.
 
 ```html
-<select id="country"></select>
+<link rel="stylesheet" href="css/phone-country-input.css">
+<label for="phone">Teléfono</label>
 <input id="phone" type="tel" name="phone">
 <p id="phone-feedback" role="alert"></p>
 
-<script src="data/phone-countries.js"></script>
-<script src="src/phone-country-input.js"></script>
+<script src="js/phone-countries.js"></script>
+<script src="js/phone-country-input.js"></script>
 <script>
   var phone = new PhoneCountryInput({
-    countrySelect: document.getElementById('country'),
     phoneInput: document.getElementById('phone'),
     feedback: document.getElementById('phone-feedback'),
     defaultCountry: 'BR',
+    flagsPath: 'img/flags/',            // carpeta con los SVG de banderas
     messages: { invalid: 'Número inválido para el país seleccionado.' }
   });
 </script>
 ```
+
+La librería crea el desplegable de país con bandera y prefijo dentro del mismo campo. Envía el código del país en un campo oculto `country` (por ejemplo `BR`), que el servidor valida con `PhoneCountryValidator`.
 
 - `phone.validate()` devuelve `true` o `false` y marca el campo con `.is-valid` o `.is-invalid`.
 - `phone.getE164()` devuelve el número como `+5511912345678`, o cadena vacía si no es válido.
@@ -51,6 +54,10 @@ $e164 = $r['e164'];
 - **En +1 (Norteamérica y Caribe)** es más estricto que la librería original: solo acepta el patrón de cada país.
 - El formato visual solo se aplica cuando el número coincide con un patrón completo. Mientras se escribe se muestran solo los dígitos.
 
+## Banderas
+
+`flags/` tiene un SVG por país (flag-icons, MIT). Se cargan solo cuando se muestran. Si no quieres archivos, pasa `flagUrl: function (code) { return '...'; }` para usar otra fuente local, por ejemplo data URIs.
+
 ## Datos
 
 `data/phone-countries.js` y `data/phone-countries.json` se generan con:
@@ -72,5 +79,5 @@ Para cambiar un país o un formato: edita la lista de países en `scripts/genera
 ## Limitaciones
 
 - La máscara se actualiza al escribir y puede mover el cursor si se edita en medio del número.
-- El desplegable muestra el nombre en español. Si la web es multilingüe, pasa textos o cambia la tabla.
+- El desplegable muestra el nombre en español. Si la web es multilingüe, cambia la tabla de países.
 - Los planes de numeración cambian. Revisa la tabla cada cierto tiempo.

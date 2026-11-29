@@ -1,7 +1,8 @@
 /*!
- * phone-country-input 1.0.0
- * Selector de país y teléfono con máscara por formato. Sin dependencias ni servicios externos.
- * Datos: data/phone-countries.js (generado desde libphonenumber, Apache-2.0; ver NOTICE.md).
+ * phone-country-input 1.1.0
+ * Selector de país con bandera y campo de teléfono en un solo control.
+ * Sin dependencias ni servicios externos. Datos: data/phone-countries.js (ver NOTICE.md).
+ * Banderas: flags/<codigo>.svg (flag-icons, MIT).
  */
 (function (root) {
   'use strict';
@@ -46,9 +47,14 @@
   function nationalDigits(country, raw) {
     var d = digitsOf(raw);
     if (isValid(country, d)) return d;
+    // Variantes: sin "00" internacional, sin prefijo troncal y sin código de país.
+    var bases = [d];
+    if (d.indexOf('00') === 0) bases.push(d.slice(2));
     var candidates = [];
-    if (country.prefix && d.indexOf(country.prefix) === 0) candidates.push(d.slice(country.prefix.length));
-    if (d.indexOf(country.dial) === 0) candidates.push(d.slice(country.dial.length));
+    bases.forEach(function (b) {
+      if (country.prefix && b.indexOf(country.prefix) === 0) candidates.push(b.slice(country.prefix.length));
+      if (b.indexOf(country.dial) === 0) candidates.push(b.slice(country.dial.length));
+    });
     for (var i = 0; i < candidates.length; i++) {
       if (isValid(country, candidates[i])) return candidates[i];
     }
@@ -75,57 +81,159 @@
     return isValid(country, national) ? '+' + country.dial + national : '';
   }
 
-  function flagOf(code) {
-    return String.fromCodePoint.apply(null, code.split('').map(function (ch) {
-      return 0x1F1E6 + ch.charCodeAt(0) - 65;
-    }));
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { node.appendChild(c); });
+    return node;
   }
 
   function PhoneCountryInput(options) {
     var data = options.data || root.PHONE_COUNTRIES;
     if (!data) throw new Error('phone-country-input: faltan los datos (data/phone-countries.js).');
+    if (!options.phoneInput) throw new Error('phone-country-input: falta phoneInput.');
     this.db = compile(data);
-    this.select = options.countrySelect;
     this.input = options.phoneInput;
     this.feedback = options.feedback || null;
+    var base = options.flagsPath || 'flags/';
+    this.flagUrl = options.flagUrl || function (code) { return base + code.toLowerCase() + '.svg'; };
     this.messages = Object.assign({}, DEFAULT_MESSAGES, options.messages || {});
     this.country = this.db.byCode[options.defaultCountry] || this.db.list[0];
-    this.input.setAttribute('inputmode', 'tel');
-    this.input.setAttribute('autocomplete', 'tel-national');
-    this._populate();
+    this.open = false;
+    this._build(options.fieldName || 'country');
     this._bind();
+    this._setCountry(this.country.code, false);
     this._reformat();
   }
 
-  PhoneCountryInput.prototype._populate = function () {
-    var self = this;
-    this.select.innerHTML = '';
-    this.db.list.forEach(function (c) {
-      var opt = document.createElement('option');
-      opt.value = c.code;
-      opt.textContent = flagOf(c.code) + ' ' + c.name + ' (+' + c.dial + ')';
-      if (c === self.country) opt.selected = true;
-      self.select.appendChild(opt);
+  PhoneCountryInput.prototype._flag = function (code, cls) {
+    return el('img', {
+      class: cls,
+      src: this.flagUrl(code),
+      alt: '',
+      width: '24',
+      height: '18',
+      loading: 'lazy'
     });
+  };
+
+  PhoneCountryInput.prototype._build = function (fieldName) {
+    var self = this;
+    var input = this.input;
+    var id = input.id || ('pci-' + Math.random().toString(36).slice(2, 8));
+    input.id = id;
+
+    this.button = el('button', {
+      type: 'button',
+      class: 'pci-button',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': 'false',
+      'aria-label': 'País del teléfono'
+    });
+    this.buttonFlag = this._flag(this.country.code, 'pci-flag');
+    this.buttonDial = el('span', { class: 'pci-dial' });
+    this.button.appendChild(this.buttonFlag);
+    this.button.appendChild(this.buttonDial);
+    this.button.appendChild(el('span', { class: 'pci-caret', 'aria-hidden': 'true', text: '▾' }));
+
+    this.list = el('ul', { class: 'pci-list', role: 'listbox', hidden: '' });
+    this.items = this.db.list.map(function (c) {
+      var li = el('li', { class: 'pci-option', role: 'option', 'data-code': c.code, 'aria-selected': 'false' }, [
+        self._flag(c.code, 'pci-flag'),
+        el('span', { class: 'pci-name', text: c.name }),
+        el('span', { class: 'pci-dial-opt', text: '+' + c.dial })
+      ]);
+      self.list.appendChild(li);
+      return li;
+    });
+
+    this.hidden = el('input', { type: 'hidden', name: fieldName, value: this.country.code });
+
+    this.wrapper = el('div', { class: 'pci' });
+    input.parentNode.insertBefore(this.wrapper, input);
+    this.wrapper.appendChild(this.button);
+    this.wrapper.appendChild(input);
+    this.wrapper.appendChild(this.list);
+    this.wrapper.appendChild(this.hidden);
+
+    input.setAttribute('inputmode', 'tel');
+    input.setAttribute('autocomplete', 'tel-national');
   };
 
   PhoneCountryInput.prototype._bind = function () {
     var self = this;
-    this.select.addEventListener('change', function () {
-      self.setCountry(self.select.value);
+    this.button.addEventListener('click', function () {
+      self.open ? self.close() : self.show();
     });
-    this.input.addEventListener('input', function () {
-      self._reformat();
+    this.button.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.show(); }
     });
-    this.input.addEventListener('blur', function () {
-      self.validate();
+    this.list.addEventListener('click', function (e) {
+      var li = e.target.closest ? e.target.closest('.pci-option') : null;
+      if (li) { self._setCountry(li.getAttribute('data-code'), true); self.close(); self.input.focus(); }
     });
+    this.list.addEventListener('keydown', function (e) {
+      var idx = self.items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); self._focusItem(idx + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); self._focusItem(idx - 1); }
+      else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); self.items[idx].click(); }
+      else if (e.key === 'Escape') { e.preventDefault(); self.close(); self.button.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (self.open && !self.wrapper.contains(e.target)) self.close();
+    });
+    this.input.addEventListener('input', function () { self._reformat(); });
+    this.input.addEventListener('blur', function () { self.validate(); });
+  };
+
+  PhoneCountryInput.prototype._focusItem = function (i) {
+    if (i < 0 || i >= this.items.length) return;
+    this.items[i].setAttribute('tabindex', '-1');
+    this.items[i].focus();
+  };
+
+  PhoneCountryInput.prototype.show = function () {
+    this.open = true;
+    this.list.hidden = false;
+    this.button.setAttribute('aria-expanded', 'true');
+    var sel = this.items.filter(function (li) { return li.getAttribute('aria-selected') === 'true'; })[0];
+    if (sel) { sel.setAttribute('tabindex', '-1'); sel.focus(); }
+  };
+
+  PhoneCountryInput.prototype.close = function () {
+    this.open = false;
+    this.list.hidden = true;
+    this.button.setAttribute('aria-expanded', 'false');
   };
 
   PhoneCountryInput.prototype._reformat = function () {
     var d = digitsOf(this.input.value).slice(0, this.country.maxLength + this.country.prefix.length);
     var shown = format(this.country, d);
     if (shown !== this.input.value) this.input.value = shown;
+  };
+
+  PhoneCountryInput.prototype._setCountry = function (code, notify) {
+    var c = this.db.byCode[code];
+    if (!c) return;
+    this.country = c;
+    this.hidden.value = c.code;
+    this.buttonFlag.src = this.flagUrl(c.code);
+    this.buttonDial.textContent = '+' + c.dial;
+    this.items.forEach(function (li) {
+      li.setAttribute('aria-selected', String(li.getAttribute('data-code') === c.code));
+    });
+    this._reformat();
+    if (this.input.value) this.validate();
+    if (notify) {
+      this.input.dispatchEvent(new CustomEvent('phone-country:change', { bubbles: true, detail: { code: c.code } }));
+    }
+  };
+
+  PhoneCountryInput.prototype.setCountry = function (code) {
+    this._setCountry(code, true);
   };
 
   // Devuelve true si el número es válido. Marca el campo con .is-valid / .is-invalid.
@@ -148,16 +256,6 @@
   // Número en formato E.164 (+5511912345678) o cadena vacía si no es válido.
   PhoneCountryInput.prototype.getE164 = function () {
     return toE164(this.country, nationalDigits(this.country, this.input.value));
-  };
-
-  PhoneCountryInput.prototype.setCountry = function (code) {
-    var c = this.db.byCode[code];
-    if (!c) return;
-    this.country = c;
-    this.select.value = code;
-    this._reformat();
-    if (this.input.value) this.validate();
-    this.input.dispatchEvent(new CustomEvent('phone-country:change', { bubbles: true, detail: { code: code } }));
   };
 
   // Expuesto para tests y para usar la lógica sin interfaz.

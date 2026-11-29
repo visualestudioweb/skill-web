@@ -37,7 +37,7 @@ console.log('casos fijos: ok');
 
 // 2. Comparación con libphonenumber-js (metadatos completos)
 const lib = require('libphonenumber-js/max');
-let falseNeg = 0, nanpStricter = 0, extraAccepted = 0, total = 0;
+let falseNeg = 0, nanpStricter = 0, extraAccepted = 0, total = 0, skippedOther = 0;
 const examples = { falseNeg: [], extra: [] };
 const rnd = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
 for (const c of data.countries) {
@@ -46,6 +46,10 @@ for (const c of data.countries) {
     const national = rnd(len);
     // Comparamos por país (número nacional), porque el código +1 es compartido por varios países.
     const ours = core.isValid(C(c.code), core.nationalDigits(C(c.code), national));
+    // Si libphonenumber reinterpreta el número como de otro país (empieza por otro código), no se compara.
+    let parsed = null;
+    try { parsed = lib.parsePhoneNumber(national, c.code); } catch (e) { parsed = null; }
+    if (parsed && parsed.country && parsed.country !== c.code) { skippedOther++; continue; }
     const theirs = lib.isValidPhoneNumber(national, c.code);
     total++;
     // +1 (NANP) comparte metadatos entre países: libphonenumber acepta números de otros países de +1.
@@ -57,7 +61,7 @@ for (const c of data.countries) {
     if (ours && !theirs) { extraAccepted++; if (examples.extra.length < 3) examples.extra.push(c.code + ' ' + national); }
   }
 }
-console.log(`comparación: ${total} números, falsos negativos (fuera de +1): ${falseNeg}, más estrictos en +1: ${nanpStricter}, aceptados de más por tipo: ${extraAccepted}`);
+console.log(`comparación: ${total} números (${skippedOther} reinterpretados por libphonenumber como otro país), falsos negativos (fuera de +1): ${falseNeg}, más estrictos en +1: ${nanpStricter}, aceptados de más por tipo: ${extraAccepted}`);
 if (examples.falseNeg.length) console.log('ejemplos falsos negativos:', examples.falseNeg);
 if (examples.extra.length) console.log('ejemplos aceptados de más:', examples.extra);
 assert.equal(falseNeg, 0, 'no debemos rechazar números válidos');
