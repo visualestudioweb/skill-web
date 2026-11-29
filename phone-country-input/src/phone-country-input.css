@@ -38,3 +38,4 @@
 .pci .pci-dial-opt { color: var(--pci-muted, #5b6370); font-variant-numeric: tabular-nums; }
 .pci:has(.is-invalid) { border-color: var(--pci-bad, #b42318); }
 .pci:has(.is-valid) { border-color: var(--pci-ok, #15803d); }
+.pci .pci-option--last-preferred { border-bottom: 1px solid var(--pci-line, #d6d3ca); margin-bottom: 4px; padding-bottom: 10px; }

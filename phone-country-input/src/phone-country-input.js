@@ -21,6 +21,8 @@
         lengths: c.lengths,
         maxLength: Math.max.apply(null, c.lengths),
         prefix: /^\d+$/.test(c.prefix) ? c.prefix : '',
+        parse: c.parse || '',
+        parseReplace: c.parseReplace || '',
         re: new RegExp('^(?:' + c.pattern + ')$'),
         formats: c.formats.map(function (f) {
           // La regla de paréntesis (ej. "($1)") sustituye al primer grupo. Sin el prefijo troncal.
@@ -47,13 +49,23 @@
   function nationalDigits(country, raw) {
     var d = digitsOf(raw);
     if (isValid(country, d)) return d;
-    // Variantes: sin "00" internacional, sin prefijo troncal y sin código de país.
+    // Combinaciones: "00" internacional, código de país y prefijo troncal, en cualquier orden.
     var bases = [d];
     if (d.indexOf('00') === 0) bases.push(d.slice(2));
+    if (country.parse) {
+      try {
+        var stripped = d.replace(new RegExp('^(?:' + country.parse + ')'), country.parseReplace || '$1');
+        if (stripped !== d) bases.push(digitsOf(stripped));
+      } catch (e) { /* regla no válida: se ignora */ }
+    }
     var candidates = [];
+    function dropPrefix(x) { return country.prefix && x.indexOf(country.prefix) === 0 ? x.slice(country.prefix.length) : null; }
+    function dropDial(x) { return x.indexOf(country.dial) === 0 ? x.slice(country.dial.length) : null; }
     bases.forEach(function (b) {
-      if (country.prefix && b.indexOf(country.prefix) === 0) candidates.push(b.slice(country.prefix.length));
-      if (b.indexOf(country.dial) === 0) candidates.push(b.slice(country.dial.length));
+      var p1 = dropPrefix(b), d1 = dropDial(b);
+      [p1, d1].forEach(function (x) { if (x !== null) candidates.push(x); });
+      if (d1 !== null) { var pd = dropPrefix(d1); if (pd !== null) candidates.push(pd); }
+      if (p1 !== null) { var dp = dropDial(p1); if (dp !== null) candidates.push(dp); }
     });
     for (var i = 0; i < candidates.length; i++) {
       if (isValid(country, candidates[i])) return candidates[i];
@@ -103,6 +115,7 @@
     this.messages = Object.assign({}, DEFAULT_MESSAGES, options.messages || {});
     this.country = this.db.byCode[options.defaultCountry] || this.db.list[0];
     this.open = false;
+    this.preferred = options.preferred || [];
     this._build(options.fieldName || 'country');
     this._bind();
     this._setCountry(this.country.code, false);
@@ -140,8 +153,13 @@
     this.button.appendChild(el('span', { class: 'pci-caret', 'aria-hidden': 'true', text: '▾' }));
 
     this.list = el('ul', { class: 'pci-list', role: 'listbox', hidden: '' });
-    this.items = this.db.list.map(function (c) {
-      var li = el('li', { class: 'pci-option', role: 'option', 'data-code': c.code, 'aria-selected': 'false' }, [
+    // Países preferidos arriba, en el orden dado; el resto sigue en orden alfabético.
+    var preferred = (this.preferred || []).filter(function (code) { return self.db.byCode[code]; });
+    var ordered = preferred.map(function (code) { return self.db.byCode[code]; })
+      .concat(this.db.list.filter(function (c) { return preferred.indexOf(c.code) === -1; }));
+    this.items = ordered.map(function (c, i) {
+      var cls = 'pci-option' + (i === preferred.length - 1 ? ' pci-option--last-preferred' : '');
+      var li = el('li', { class: cls, role: 'option', 'data-code': c.code, 'aria-selected': 'false' }, [
         self._flag(c.code, 'pci-flag'),
         el('span', { class: 'pci-name', text: c.name }),
         el('span', { class: 'pci-dial-opt', text: '+' + c.dial })

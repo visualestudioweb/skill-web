@@ -8,3 +8,4 @@
 
 - Banderas: flag-icons (npm, MIT), carpeta `flags/4x3`, solo los 86 países de la lista. Fecha de copia: 29/11/2026.
 - Versión de la librería: 1.1.0 (selector con bandera en un solo campo). Pruebas en Chromium (escritorio y 390 px).
+- Versión 1.1.1: prefijo de análisis de libphonenumber (campo `parse`) y países preferidos (`preferred`).

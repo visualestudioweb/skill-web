@@ -27,7 +27,7 @@ for (const [region, list] of Object.entries(REGIONS)) {
   for (const code of list.split(' ')) {
     if (seen.has(code)) continue;
     seen.add(code);
-    const [dial, , nationalPattern, lengths, rawFormats, nationalPrefix] = meta.countries[code];
+    const [dial, , nationalPattern, lengths, rawFormats, nationalPrefix, , parseRe, parseRepl] = meta.countries[code];
     const formats = Array.isArray(rawFormats) ? rawFormats : [];
     countries.push({
       code,
@@ -37,6 +37,9 @@ for (const [region, list] of Object.entries(REGIONS)) {
       pattern: nationalPattern,
       lengths,
       prefix: typeof nationalPrefix === 'string' ? nationalPrefix : '',
+      // Regla de libphonenumber para quitar el prefijo al interpretar un número nacional.
+      parse: typeof parseRe === 'string' ? parseRe : '',
+      parseReplace: typeof parseRepl === 'string' ? parseRepl : '',
       // Solo lo necesario para dar formato: patrón, plantilla, último patrón de prefijos y regla de paréntesis.
       formats: formats.map(([pattern, replacement, leading, rule]) => [
         pattern,
