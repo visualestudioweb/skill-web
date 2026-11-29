@@ -13,6 +13,7 @@ Base: intl-tel-input 24.6.0 adaptada (ver `NOTICE.md`, `SOURCE.md` y `LICENSE`).
 - `css/phone-field.css`: estilos, con modo oscuro automático.
 - `img/`: banderas y globo en WebP.
 - `example.html`: ejemplo de uso.
+- `php/phone-validator.php` y `php/data/phone-countries.json`: validación en el servidor.
 
 ## Cómo usarla en una web nueva
 
@@ -38,7 +39,17 @@ Base: intl-tel-input 24.6.0 adaptada (ver `NOTICE.md`, `SOURCE.md` y `LICENSE`).
 ```
 
 3. Antes de enviar el formulario, comprobar `phone.isValidNumber()`. Para guardar el número, usar `phone.getNumber()` (formato internacional E.164).
-4. En el servidor (PHP), volver a validar el número con el país que llega en el formulario. Para eso, usar el validador de la regla de seguridad del proyecto, no el JavaScript solo.
+4. En el servidor (PHP 8.3), volver a validar el número. El JavaScript no basta. El validador está en `php/phone-validator.php` y usa `php/data/phone-countries.json`:
+
+```php
+require __DIR__ . '/assets/phone-field/php/phone-validator.php';
+$v = new PhoneCountryValidator(__DIR__ . '/assets/phone-field/php/data/phone-countries.json');
+$r = $v->check($_POST['pais'] ?? '', $_POST['telefono'] ?? ''); // null si no es válido
+if ($r === null) { /* rechazar */ }
+$e164 = $r['e164']; // p. ej. +5511912345678
+```
+
+El formulario también debe enviar el país. Añade `<input type="hidden" name="pais" id="pais">` y, antes de enviar, rellénalo con `document.getElementById('pais').value = phone.getSelectedCountryData().iso2.toUpperCase();`.
 
 ## Opciones que importan
 
