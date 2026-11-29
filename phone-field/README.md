@@ -13,7 +13,7 @@ Base: intl-tel-input 24.6.0 adaptada (ver `NOTICE.md`, `SOURCE.md` y `LICENSE`).
 - `css/phone-field.css`: estilos, con modo oscuro automático.
 - `img/`: banderas y globo en WebP.
 - `example.html`: ejemplo de uso.
-- `php/phone-validator.php` y `php/data/phone-countries.json`: validación en el servidor.
+- `php/phone-validator.php` y `php/data/phone-countries.json`: validación en el servidor. Los datos vienen de libphonenumber (Apache-2.0) y libphonenumber-js (MIT); licencias en `php/data/` y detalle en `NOTICE.md`.
 
 ## Cómo usarla en una web nueva
 
