@@ -24,6 +24,7 @@ Copia `data/phone-countries.js`, `src/phone-country-input.js`, `src/phone-countr
     feedback: document.getElementById('phone-feedback'),
     defaultCountry: 'BR',
     flagsPath: 'img/flags/',            // carpeta con los SVG de banderas
+    preferred: ['BR', 'US', 'ES'],      // países que aparecen arriba de la lista
     messages: { invalid: 'Número inválido para el país seleccionado.' }
   });
 </script>
@@ -52,7 +53,12 @@ $e164 = $r['e164'];
 - **Acepta el prefijo troncal** (el `0` de Brasil, por ejemplo) y el código de país pegado al principio.
 - **No valida el tipo** (móvil o fijo). Por eso acepta algunos números que una validación por tipo rechazaría. Ver `tests/` para las cifras.
 - **En +1 (Norteamérica y Caribe)** es más estricto que la librería original: solo acepta el patrón de cada país.
+- Con números nacionales que empiezan por 0 hay casos raros (en las pruebas, 1 de cada ~16.000 números aleatorios de Bielorrusia) en los que libphonenumber acepta algo que aquí no. Es un límite conocido.
 - El formato visual solo se aplica cuando el número coincide con un patrón completo. Mientras se escribe se muestran solo los dígitos.
+
+## Países preferidos
+
+La opción `preferred` pone esos países arriba de la lista, en el orden dado. El resto sigue en orden alfabético.
 
 ## Banderas
 
