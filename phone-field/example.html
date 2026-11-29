@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejemplo phone-field</title>
+  <link rel="stylesheet" href="css/phone-field.css">
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 16px; max-width: 420px; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; }
+    input[type="tel"] { width: 100%; box-sizing: border-box; padding: 11px 12px; font: inherit; }
+    .feedback { color: #b42318; min-height: 1.3em; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <label for="phone">Teléfono</label>
+  <input id="phone" type="tel" name="phone" placeholder="(11) 91234-5678">
+  <p id="phone-feedback" class="feedback" role="alert"></p>
+  <p>E.164: <output id="out">—</output></p>
+
+  <script src="js/phone-field-utils.js"></script>
+  <script src="js/phone-field.js"></script>
+  <script>
+    const input = document.getElementById('phone');
+    const phone = window.PhoneField(input, {
+      initialCountry: 'br',
+      countryOrder: ['br', 'us', 'es'],
+      onlyCountries: ["al", "de", "ad", "ag", "ar", "at", "bs", "bb", "be", "bz", "by", "bo", "ba", "br", "bg", "ca", "cz", "cl", "cn", "cy", "va", "co", "cr", "hr", "cu", "dk", "dm", "ec", "sv", "sk", "si", "es", "us", "ee", "fi", "fr", "gd", "gr", "gt", "gy", "ht", "hn", "hu", "ie", "is", "it", "jm", "xk", "lv", "li", "lt", "lu", "mk", "mt", "mx", "md", "mc", "me", "ni", "no", "nl", "pa", "py", "pe", "pl", "pt", "hk", "mo", "gb", "do", "ro", "ru", "kn", "sm", "vc", "lc", "rs", "se", "ch", "sr", "tw", "tt", "tr", "ua", "uy", "ve"],
+      separateDialCode: true,
+      i18n: {
+        searchPlaceholder: 'Buscar país',
+        zeroSearchResults: 'No hay resultados',
+        oneSearchResult: '1 resultado',
+        multipleSearchResults: '${count} resultados',
+        selectedCountryAriaLabel: 'País seleccionado',
+        countryListAriaLabel: 'Lista de países',
+        noCountrySelected: 'Ningún país seleccionado',
+      },
+      strictMode: true,
+      nationalMode: false,
+      loadUtilsOnInit: () => Promise.resolve({ default: window.PhoneFieldUtils }),
+    });
+    window.phoneField = phone;
+    input.addEventListener('blur', () => {
+      const ok = phone.isValidNumber();
+      input.classList.toggle('is-invalid', !ok && input.value !== '');
+      input.classList.toggle('is-valid', ok);
+      document.getElementById('phone-feedback').textContent = (!ok && input.value !== '') ? 'Número inválido para el país seleccionado.' : '';
+      document.getElementById('out').textContent = ok ? phone.getNumber() : '—';
+    });
+  </script>
+</body>
+</html>
