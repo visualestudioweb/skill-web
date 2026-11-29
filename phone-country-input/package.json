@@ -1,0 +1,14 @@
+{
+  "name": "phone-country-input",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Selector de país y teléfono sin dependencias de terceros en la web. libphonenumber-js solo se usa para generar los datos y los tests.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "generate": "node scripts/generate-countries.mjs",
+    "test": "node tests/test.mjs"
+  },
+  "devDependencies": {
+    "libphonenumber-js": "1.13.17"
+  }
+}
