@@ -1,14 +1,14 @@
 ---
-name: gsap-patrones-ernesto
+name: gsap-patterns-ernesto
 description: Patrones y trampas de GSAP (ScrollTrigger, Flip, SplitText, matchMedia) ya probados en webs de Ernesto. Úsalo antes de construir cualquier animación con GSAP, junto a las guías oficiales de gsap-skills/.
 ---
 
 # GSAP: patrones y trampas probados (obra propia)
 
-Complementa las guías oficiales de `../gsap-skills/skills/` (no las sustituye). Nació del prototipo "Alba Terra" (2026-12-08), donde la primera versión tuvo errores por no leer todas las guías antes de construir.
+Complementa las guías oficiales de esta carpeta (gsap-core, gsap-timeline, gsap-scrolltrigger, gsap-plugins, gsap-performance…); no las sustituye. Nació del prototipo "Alba Terra" (2026-12-08), donde la primera versión tuvo errores por no leer todas las guías antes de construir.
 
 ## Antes de escribir código
-1. Lee COMPLETAS las guías de `gsap-skills/skills/*` (core, timeline, scrolltrigger, plugins, performance, utils), más `motion-design-skill` y `emilkowalski-skills`.
+1. Lee COMPLETAS las guías de `skills/*` de esta carpeta (core, timeline, scrolltrigger, plugins, performance, utils), más `motion-design-skill` y `emilkowalski-skills`.
 2. Lee el `CLAUDE.md` de `visualestudioweb/archivos` (reglas 4, 5, 6, 9, 11, 12 y 15).
 3. GSAP y plugins locales: `npm i gsap` (todos los plugins son gratis, incluido SplitText), copiados a `js/vendor/`. Sin CDN. Fuentes woff2 locales.
 
