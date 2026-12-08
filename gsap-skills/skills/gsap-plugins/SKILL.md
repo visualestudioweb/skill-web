@@ -100,6 +100,16 @@ Flip.from(state, { duration: 0.5, ease: "power2.inOut" });
 
 https://gsap.com/docs/v3/Plugins/Flip
 
+**[Added locally] Flip with rounded elements:** if the element has `border-radius` (e.g. an arch or pill), pass `scale: false`. With scaling the radius is deformed during the flight; `scale: false` animates width/height instead, so the shape stays correct (Flip animates layout properties by design; keep it to one or few elements).
+
+**[Added locally] One element that travels between sections** (reparent with Flip):
+- One element and one fixed-size slot per section; `slot.appendChild(el)` between `Flip.getState(el)` and `Flip.from(state, { scale: false, overwrite: true })`.
+- Drive it with ONE ScrollTrigger per section using only `start` (e.g. `"top 80%"`): `onEnter` moves to that section's slot, `onLeaveBack` moves to the previous section's slot. Do not use `end` or `onEnterBack` for this: after a pinned section the ranges no longer match the real scroll and, scrolling up, the element arrives late or stays in the wrong slot.
+- Start early (the element should land before the section's text animation begins) and leave a short empty lead at the start of any scrubbed timeline.
+- While flying, raise `z-index` with a temporary class and remove it in `onComplete`, so it does not pass behind cards.
+- On `ScrollTrigger` `"refresh"`, place the element in the right slot without animating (page reloaded or jumped to mid-page).
+- Test scrolling down, scrolling up, and reloading mid-page; check which slot holds the element at each stop.
+
 ### Draggable
 
 Makes elements draggable, spinnable, or throwable with mouse/touch. Use for sliders, cards, reorderable lists, or any drag interaction.
@@ -216,6 +226,8 @@ SplitText.create(".split", {
 | **onRevert** | Callback when the instance is reverted. |
 
 **Tips:** Split only what is animated (e.g. skip chars if only animating words). For custom fonts, split after they load (e.g. `document.fonts.ready.then(...)`) or use **autoSplit: true** with **onSplit()**. To avoid kerning shift when splitting chars, use CSS `font-kerning: none; text-rendering: optimizeSpeed;`. Avoid `text-wrap: balance`; it can interfere with splitting. SplitText does not support SVG `<text>`.
+
+**[Added locally] Mask clips descenders:** `mask: "lines"` wraps each line with `overflow: clip`, which cuts letters that drop below the baseline (g, y, p, comma) when `line-height` is tight. Give the lines a class (`linesClass: "ln"`) and extend the mask downward without moving the text, e.g. `.ln-mask { padding-block: .1em .22em; margin-block: -.1em -.22em; }`.
 
 **Learn more:** [SplitText](https://gsap.com/docs/v3/Plugins/SplitText/)
 

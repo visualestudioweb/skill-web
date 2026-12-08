@@ -269,6 +269,10 @@ ScrollTrigger.getById("my-id")?.kill();
 
 In React, use the `useGSAP()` hook (@gsap/react NPM package) to ensure proper cleanup automatically, or manually kill in a cleanup (e.g. in useEffect return) when the component unmounts.
 
+## [Added locally] Driving page state from several sections when one is pinned
+
+A pinned section adds a pin-spacer, so another section's `end` / `onEnterBack` (measured on that section) stops matching the real scroll range. To switch state between sections (an element changing slot, a nav highlight, a theme), create one ScrollTrigger per section with only `start`, use `onEnter` for the section and `onLeaveBack` to restore the previous section's state, and create these triggers AFTER the pin so they measure with the spacer present. Always test scrolling up and reloading mid-page.
+
 ## Official GSAP best practices
 
 - ✅ **gsap.registerPlugin(ScrollTrigger)** once before any ScrollTrigger usage.
